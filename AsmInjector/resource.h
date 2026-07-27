@@ -23,6 +23,7 @@
 #define IDS_STRING_SUCCESS              116
 #define IDS_STRING_UNSUCCESS            117
 #define IDS_STRING_FREEING_MEMORY       118
+#define IDS_STRING_ASM_ERROR           119
 #define IDR_MAINFRAME                   128
 #define IDB_PNG1                        132
 #define IDR_MENU_FREE_MEM_LIST          144

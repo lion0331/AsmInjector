@@ -1,32 +1,36 @@
-﻿
-// AsmInjector.h: PROJECT_NAME 应用程序的主头文件
-//
+﻿#pragma once
 
-#pragma once
+#include "resource.h"
+#include "ProcessHunter.h"
+#include <memory>
+#include <string>
+#include <vector>
 
-#ifndef __AFXWIN_H__
-	#error "在包含此文件之前包含 'pch.h' 以生成 PCH"
-#endif
-
-#include "resource.h"		// 主符号
-
-
-// CAsmInjectorApp:
-// 有关此类的实现，请参阅 AsmInjector.cpp
-//
-
-class CAsmInjectorApp : public CWinApp
+// Per-dialog state, allocated with new and stored via GWLP_USERDATA
+struct MainDialogState
 {
-public:
-	CAsmInjectorApp();
+	HWND hDlg = nullptr;
+	HINSTANCE hInstance = nullptr;
+	HICON hIcon = nullptr;
+	std::unique_ptr<ProcessHunter> processHunter;
+	bool initialized = false;
 
-// 重写
-public:
-	virtual BOOL InitInstance();
-
-// 实现
-
-	DECLARE_MESSAGE_MAP()
+	MainDialogState() : processHunter(std::make_unique<ProcessHunter>()) {}
+	~MainDialogState()
+	{
+		if (hIcon) DestroyIcon(hIcon);
+		processHunter->Detach();
+	}
 };
 
-extern CAsmInjectorApp theApp;
+// Dialog procedure
+INT_PTR CALLBACK MainDialogProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam);
+
+// Helper functions
+auto LoadStringById(HINSTANCE hInstance, int stringId) -> std::wstring;
+void PrintLog(HWND hLogEdit, const wchar_t* text);
+void InitListViewColumns(HWND hList, HINSTANCE hInstance);
+void OnInjectClicked(HWND hDlg, MainDialogState* state);
+void OnSuspendResumeClicked(HWND hDlg, MainDialogState* state, bool suspend);
+void OnRclickListFreeMemory(HWND hDlg, MainDialogState* state);
+void ShowContextMenu(HWND hDlg, HINSTANCE hInstance);
