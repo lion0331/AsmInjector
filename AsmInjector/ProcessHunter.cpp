@@ -67,14 +67,6 @@ void ProcessHunter::Detach()
 	}
 }
 
-const wchar_t* ProcessHunter::GetTipsString(int stringId, HINSTANCE hInstance) const
-{
-	static wchar_t buf[256];
-	if (LoadStringW(hInstance, stringId, buf, static_cast<int>(std::size(buf))) > 0)
-		return buf;
-	return L"";
-}
-
 LRESULT CALLBACK ProcessHunter::SubclassProc(HWND hWnd, UINT msg, WPARAM wParam,
 	LPARAM lParam, UINT_PTR /*subclassId*/, DWORD_PTR refData)
 {
@@ -140,7 +132,6 @@ void ProcessHunter::OnTimer()
 		return;
 	}
 
-	GetWindowThreadProcessId(hTargetWnd, &targetPid);
 	SetDlgItemInt(m_hParent, IDC_EDIT_PROCESS_ID, targetPid, FALSE);
 
 	// Get window title

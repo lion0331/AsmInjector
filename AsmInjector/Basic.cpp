@@ -1,6 +1,6 @@
 ﻿#include "pch.h"
 #include "Basic.h"
-#include <bcrypt.h>
+#include <winternl.h>
 
 #include "libs\keystone\include\keystone.h"
 #ifdef WIN32
@@ -53,25 +53,6 @@ namespace Basic
 			return std::move(wstr);
 		}
 		return std::wstring();
-	}
-	auto getProcessTable() -> std::map<std::wstring, uint32_t>
-	{
-		PROCESSENTRY32 procEntry32 = { 0 };
-		std::map<std::wstring, uint32_t> processTable;
-		procEntry32.dwSize = sizeof(procEntry32);
-
-		const auto processSnapHandle = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-		if (processSnapHandle == INVALID_HANDLE_VALUE) {
-			return processTable;
-		}
-		auto result = Process32First(processSnapHandle, &procEntry32);
-		while (result)
-		{
-			processTable[procEntry32.szExeFile] = procEntry32.th32ProcessID;
-			result = Process32Next(processSnapHandle, &procEntry32);
-		}
-		::CloseHandle(processSnapHandle);
-		return processTable;
 	}
 	auto SuspendProcess(HANDLE processHandle) -> bool
 	{
@@ -228,24 +209,23 @@ namespace Basic
 	}
 	auto SmallestWindowFromPoint(POINT point) -> HWND
 	{
-		RECT rect, tempRect;
-		HWND tempHwnd;
+		RECT rect = { 0 }, tempRect = { 0 };
+		HWND tempHwnd = nullptr;
 		auto hwnd = ::WindowFromPoint(point);
 		if (hwnd != nullptr) {
 			::GetWindowRect(hwnd, &rect);
 			const auto hParent = ::GetParent(hwnd);
 			if (hParent != nullptr) {
 				tempHwnd = hwnd;
-				do {
-					tempHwnd = ::GetWindow(tempHwnd, GW_HWNDNEXT);
+				while ((tempHwnd = ::GetWindow(tempHwnd, GW_HWNDNEXT)) != nullptr) {
 					::GetWindowRect(tempHwnd, &tempRect);
 					if (::PtInRect(&tempRect, point) && ::GetParent(tempHwnd) == hParent && ::IsWindowVisible(tempHwnd)) {
 						if (((tempRect.right - tempRect.left) * (tempRect.bottom - tempRect.top)) < ((rect.right - rect.left) * (rect.bottom - rect.top))) {
 							hwnd = tempHwnd;
-							::GetWindowRect(hwnd, &rect);
+							rect = tempRect;
 						}
 					}
-				} while (tempHwnd != nullptr);
+				}
 			}
 		}
 		return hwnd;

@@ -12,10 +12,6 @@ public:
 	void Attach(HWND hStatic, HWND hParent, HINSTANCE hInstance);
 	void Detach();
 
-	// Called when the parent dialog receives WM_COMMAND or notifications
-	// that need to update the tips text; provides string loading.
-	const wchar_t* GetTipsString(int stringId, HINSTANCE hInstance) const;
-
 private:
 	HWND m_hWnd = nullptr;
 	HWND m_hParent = nullptr;

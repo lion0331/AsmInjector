@@ -1,5 +1,4 @@
 #pragma once
-#include <iostream>
 #include <tlhelp32.h>
 #include <algorithm>
 #include <sstream>
@@ -30,7 +29,7 @@ namespace Basic
 		std::wstring errorMsg;           // Keystone error text
 	};
 
-	static std::map<injectStatus, std::wstring> injectStatusStringTable =
+	inline std::map<injectStatus, std::wstring> injectStatusStringTable =
 	{
 		{injectStatus::success,              L"success"},
 		{injectStatus::open_process_no_access, L"open_process_no_access"},

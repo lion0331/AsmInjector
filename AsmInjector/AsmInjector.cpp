@@ -7,7 +7,6 @@
 #include "Basic.h"
 #include <iomanip>
 #include <sstream>
-#include <map>
 
 #pragma comment(lib, "comctl32.lib")
 
@@ -206,7 +205,7 @@ void OnRclickListFreeMemory(HWND hDlg, MainDialogState* state)
 	ListView_GetItemText(hList, selected, 1, addrBuf, static_cast<int>(std::size(addrBuf)));
 
 	const auto processId = static_cast<uint32_t>(std::wcstoul(pidBuf, nullptr, 10));
-	const auto base = reinterpret_cast<void*>(std::wcstoull(addrBuf, nullptr, 16));
+	const auto base = reinterpret_cast<void*>(static_cast<uintptr_t>(std::wcstoull(addrBuf, nullptr, 16)));
 
 	const HANDLE processHandle = OpenProcess(PROCESS_VM_OPERATION, FALSE, processId);
 	if (processHandle && VirtualFreeEx(processHandle, base, 0, MEM_RELEASE))
