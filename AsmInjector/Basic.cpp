@@ -1,8 +1,7 @@
 ﻿#include "pch.h"
 #include "Basic.h"
-#include <winternl.h>
 
-#include "libs\keystone\include\keystone.h"
+#include "libs\\keystone\\include\\keystone.h"
 #ifdef WIN32
 #ifdef DEBUG
 #pragma comment (lib,"libs/keystone/x64/keystoned.lib")
@@ -16,22 +15,31 @@
 #pragma comment (lib,"libs/keystone/x86/keystone.lib")
 #endif
 #endif
-#pragma comment (lib,"ntdll.lib")
-
-#ifdef __cplusplus
-extern "C" 
-{
-#endif
-
-	NTSTATUS NtSuspendProcess(HANDLE ProcessHandle);
-	NTSTATUS NtResumeProcess(HANDLE ProcessHandle);
-
-#ifdef __cplusplus
-}
-#endif
 
 namespace Basic
 {
+	// ------------------------------------------------------------------
+	// Dynamic loading of undocumented NT APIs from ntdll.dll
+	// ------------------------------------------------------------------
+	using NtSuspendProcess_t = LONG(NTAPI*)(HANDLE);
+	using NtResumeProcess_t  = LONG(NTAPI*)(HANDLE);
+
+	static NtSuspendProcess_t GetNtSuspendProcess()
+	{
+		static auto fn = reinterpret_cast<NtSuspendProcess_t>(
+			GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtSuspendProcess"));
+		return fn;
+	}
+	static NtResumeProcess_t GetNtResumeProcess()
+	{
+		static auto fn = reinterpret_cast<NtResumeProcess_t>(
+			GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtResumeProcess"));
+		return fn;
+	}
+
+	// ------------------------------------------------------------------
+	// String conversion
+	// ------------------------------------------------------------------
 	auto wString2string(const std::wstring& wstr, unsigned int codepage) -> std::string
 	{
 		const auto nwstrlen = ::WideCharToMultiByte(codepage, 0, wstr.c_str(), -1, nullptr, 0, nullptr, nullptr);
@@ -39,10 +47,11 @@ namespace Basic
 		{
 			std::string str(nwstrlen, '\0');
 			::WideCharToMultiByte(codepage, 0, wstr.c_str(), -1, (LPSTR)str.c_str(), nwstrlen, nullptr, nullptr);
-			return std::move(str);
+			return str;
 		}
-		return std::string();
+		return {};
 	}
+
 	auto string2wString(const std::string& str, unsigned int codepage) -> std::wstring
 	{
 		const auto nstrlen = ::MultiByteToWideChar(codepage, 0, str.c_str(), -1, nullptr, 0);
@@ -50,26 +59,35 @@ namespace Basic
 		{
 			std::wstring wstr(nstrlen, L'\0');
 			::MultiByteToWideChar(codepage, 0, str.c_str(), -1, (LPWSTR)wstr.c_str(), nstrlen);
-			return std::move(wstr);
+			return wstr;
 		}
-		return std::wstring();
+		return {};
 	}
+
+	// ------------------------------------------------------------------
+	// Suspend / Resume process
+	// ------------------------------------------------------------------
 	auto SuspendProcess(HANDLE processHandle) -> bool
 	{
-		return NtSuspendProcess(processHandle) == STATUS_SUCCESS;
+		const auto fn = GetNtSuspendProcess();
+		return fn && fn(processHandle) >= 0;
 	}
+
 	auto ResumeProcess(HANDLE processHandle) -> bool
 	{
-		return NtResumeProcess(processHandle) == STATUS_SUCCESS;
+		const auto fn = GetNtResumeProcess();
+		return fn && fn(processHandle) >= 0;
 	}
-	auto AsmToHex(bool isWow64, uint64_t addr, const std::vector<std::wstring>& asmCode,
+
+	// ------------------------------------------------------------------
+	// Assembly → machine code (static: only used inside this TU)
+	// ------------------------------------------------------------------
+	static auto AsmToHex(bool isWow64, uint64_t addr, const std::vector<std::wstring>& asmCode,
 		int* outErrorLine, std::wstring* outErrorMsg) -> std::vector<unsigned char>
 	{
 		std::vector<unsigned char> hexCode;
 		if (asmCode.empty())
-		{
 			return hexCode;
-		}
 
 		const auto ksMode = isWow64 ? KS_MODE_32 : KS_MODE_64;
 		ks_engine* ksEngine = nullptr;
@@ -102,17 +120,18 @@ namespace Basic
 				break;
 			}
 			for (size_t i = 0; i < ksOpCodeSize; i++)
-			{
 				hexCode.push_back(ksOpCode[i]);
-			}
-			if (nullptr != ksOpCode)
-			{
+
+			if (ksOpCode)
 				ks_free(ksOpCode);
-			}
 		}
 		ks_close(ksEngine);
 		return hexCode;
 	}
+
+	// ------------------------------------------------------------------
+	// Inject ASM into remote process
+	// ------------------------------------------------------------------
 	auto InjectAsmToProcess(uint32_t processId, const std::vector<std::wstring>& asmCode) -> InjectResult
 	{
 		InjectResult result;
@@ -152,7 +171,7 @@ namespace Basic
 			}
 		}
 
-		// Allocate remote memory (use generous estimation)
+		// Allocate remote memory
 		const size_t estimatedSize = 4096;
 		remoteExecuteAddr = ::VirtualAllocEx(processHandle, nullptr, estimatedSize,
 			MEM_COMMIT, PAGE_EXECUTE_READWRITE);
@@ -207,6 +226,10 @@ namespace Basic
 		::CloseHandle(processHandle);
 		return result;
 	}
+
+	// ------------------------------------------------------------------
+	// Find smallest visible child window at point
+	// ------------------------------------------------------------------
 	auto SmallestWindowFromPoint(POINT point) -> HWND
 	{
 		RECT rect = { 0 }, tempRect = { 0 };

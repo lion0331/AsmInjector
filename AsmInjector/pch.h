@@ -1,10 +1,13 @@
 ﻿// pch.h: Precompiled header file.
-// Files listed below are compiled only once, improving build performance.
 
 #ifndef PCH_H
 #define PCH_H
 
-// Add headers to precompile here
+// Force ITERATOR_DEBUG_LEVEL to 0 to match Keystone (Release CRT).
+// Must be set BEFORE any STL headers are included.
+#define _HAS_ITERATOR_DEBUGGING 0
+#define _ITERATOR_DEBUG_LEVEL 0
+
 #include "framework.h"
 
 #endif //PCH_H
