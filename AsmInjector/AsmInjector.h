@@ -19,7 +19,7 @@ struct MainDialogState
 	~MainDialogState()
 	{
 		if (hIcon) DestroyIcon(hIcon);
-		processHunter->Detach();
+		// ProcessHunter::~ProcessHunter() calls Detach() automatically
 	}
 };
 

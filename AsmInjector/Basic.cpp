@@ -1,15 +1,15 @@
 ﻿#include "pch.h"
 #include "Basic.h"
 
-#include "libs\\keystone\\include\\keystone.h"
-#ifdef WIN32
-#ifdef DEBUG
+#include "libs/keystone/include/keystone.h"
+#ifdef _M_X64
+#ifdef _DEBUG
 #pragma comment (lib,"libs/keystone/x64/keystoned.lib")
 #else
 #pragma comment (lib,"libs/keystone/x64/keystone.lib")
 #endif
 #else
-#ifdef DEBUG
+#ifdef _DEBUG
 #pragma comment (lib,"libs/keystone/x86/keystoned.lib")
 #else
 #pragma comment (lib,"libs/keystone/x86/keystone.lib")

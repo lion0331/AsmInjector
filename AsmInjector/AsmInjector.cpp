@@ -8,8 +8,6 @@
 #include <iomanip>
 #include <sstream>
 
-#pragma comment(lib, "comctl32.lib")
-
 // ============================================================================
 // Helper: Load string from resource table
 // ============================================================================
@@ -169,6 +167,14 @@ void OnSuspendResumeClicked(HWND hDlg, MainDialogState* state, bool suspend)
 	std::wstring log;
 	BOOL translated = FALSE;
 	const uint32_t processId = GetDlgItemInt(hDlg, IDC_EDIT_PROCESS_ID, &translated, FALSE);
+	if (!translated || processId == 0)
+	{
+		log = std::wstring(suspend ? L"SuspendProcess" : L"ResumeProcess") + COLON
+			+ LoadStringById(state->hInstance, IDS_STRING_UNSUCCESS);
+		PrintLog(GetDlgItem(hDlg, IDC_EDIT_LOG), log.c_str());
+		return;
+	}
+
 	const HANDLE processHandle = OpenProcess(PROCESS_SUSPEND_RESUME, FALSE, processId);
 
 	if (processHandle == nullptr)

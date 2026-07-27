@@ -150,12 +150,18 @@ void ProcessHunter::OnTimer()
 	if (rect.top < 0) rect.top = 0;
 
 	const HPEN newPen = CreatePen(PS_SOLID, 3, RGB(125, 0, 125));
+	if (!newPen)
+	{
+		SetROP2(deskDC, oldRop2);
+		ReleaseDC(desktopHwd, deskDC);
+		return;
+	}
 	const HGDIOBJ origPen = SelectObject(deskDC, newPen);
 	Rectangle(deskDC, rect.left, rect.top, rect.right, rect.bottom);
 	Sleep(200);
 	Rectangle(deskDC, rect.left, rect.top, rect.right, rect.bottom);
-	SetROP2(deskDC, oldRop2);
 	SelectObject(deskDC, origPen);
 	DeleteObject(newPen);
+	SetROP2(deskDC, oldRop2);
 	ReleaseDC(desktopHwd, deskDC);
 }
